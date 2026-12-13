@@ -96,7 +96,9 @@ export function LoginPage() {
             form={form}
             layout="vertical"
             onFinish={onFinish}
-            initialValues={{ username: MOCK_USERNAME, password: MOCK_PASSWORD }}
+            initialValues={
+              mockAuth ? { username: MOCK_USERNAME, password: MOCK_PASSWORD } : undefined
+            }
             requiredMark={false}
             className="databoard-form"
           >

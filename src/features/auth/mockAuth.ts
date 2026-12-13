@@ -5,7 +5,7 @@ export const MOCK_USERNAME = 'admin'
 export const MOCK_PASSWORD = 'admin'
 
 export function isMockAuthEnabled(): boolean {
-  return import.meta.env.VITE_MOCK_AUTH !== 'false'
+  return import.meta.env.VITE_MOCK_AUTH === 'true'
 }
 
 export function isMockAccessToken(token: string | null | undefined): boolean {

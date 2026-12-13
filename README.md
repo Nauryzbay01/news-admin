@@ -22,9 +22,17 @@ npm run dev
 
 Откройте адрес из консоли (обычно `http://localhost:5173`).
 
-**Вход (пока без бэкенда):** `admin` / `admin`. Реальный JWT: `VITE_MOCK_AUTH=false` в `.env`.
+**Бэкенд:** [news-service](~/Desktop/news-service) (Quarkus), порт **8080**.
 
-В dev запросы к `/api/*` проксируются на `http://localhost:8080` (см. `vite.config.ts` и `.env.example`).
+```bash
+cd ~/Desktop/news-service
+./mvnw quarkus:dev
+# или docker compose up
+```
+
+**Вход:** учётка из `BOOTSTRAP_ADMIN_*` в `.env` news-service (`POST /api/auth/login`).
+
+В dev запросы `/api/*` проксируются на `http://localhost:8080` (`vite.config.ts`). Мок без бэкенда: `VITE_MOCK_AUTH=true`.
 
 ## Структура
 
@@ -42,6 +50,10 @@ src/
 ## API
 
 Интеграция с **aina API** (категории, новости, публикация, auth). Типы и эндпоинты — в `src/api/`.
+
+- Загрузка изображений: `POST /api/files` (multipart, поле `file`) → `{ url: "/api/files/{uuid}.ext" }`
+- Обложка и картинки в тексте: сохраняйте этот `url` в `coverImageUrl` или в TipTap
+- При создании новости обязателен `language`: `ru` | `kk`
 
 ## Следующие шаги
 

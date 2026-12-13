@@ -1,14 +1,17 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { normalizeNewsResponse, normalizeNewsSummary } from '@/api/normalize'
 import type {
   CategoryCreateRequest,
   CategoryResponse,
   CategoryUpdateRequest,
   LoginRequest,
   LoginResponse,
+  FileUploadResponse,
   NewsCreateRequest,
+  NewsListResult,
   NewsResponse,
+  NewsSummaryResponse,
   NewsUpdateRequest,
-  PageResponse,
 } from '@/api/types'
 import { logout } from '@/features/auth/authSlice'
 import { isMockAccessToken } from '@/features/auth/mockAuth'
@@ -88,21 +91,33 @@ export const ainaApi = createApi({
       }),
       invalidatesTags: [{ type: 'Category', id: 'LIST' }],
     }),
-    getNewsList: builder.query<PageResponse<NewsResponse>, { page?: number; size?: number }>({
+    getNewsList: builder.query<NewsListResult, { page?: number; size?: number }>({
       query: ({ page = 0, size = 20 }) => ({
         url: '/api/news',
         params: { page, size },
       }),
+      transformResponse: (response: NewsSummaryResponse[], _meta, arg) => {
+        const page = arg.page ?? 0
+        const size = arg.size ?? 20
+        const items = response.map(normalizeNewsSummary)
+        return {
+          items,
+          page,
+          size,
+          hasMore: items.length === size,
+        }
+      },
       providesTags: (result) =>
-        result?.content
+        result?.items.length
           ? [
-              ...result.content.map(({ id }) => ({ type: 'News' as const, id })),
+              ...result.items.map(({ id }) => ({ type: 'News' as const, id })),
               { type: 'News', id: 'LIST' },
             ]
           : [{ type: 'News', id: 'LIST' }],
     }),
     getNewsByUuid: builder.query<NewsResponse, string>({
       query: (id) => `/api/news/uuid/${id}`,
+      transformResponse: (response: NewsResponse) => normalizeNewsResponse(response),
       providesTags: (_r, _e, id) => [{ type: 'News', id }],
     }),
     createNews: builder.mutation<NewsResponse, NewsCreateRequest>({
@@ -111,6 +126,7 @@ export const ainaApi = createApi({
         method: 'POST',
         body,
       }),
+      transformResponse: (response: NewsResponse) => normalizeNewsResponse(response),
       invalidatesTags: [{ type: 'News', id: 'LIST' }],
     }),
     updateNews: builder.mutation<NewsResponse, { id: string; body: NewsUpdateRequest }>({
@@ -119,6 +135,7 @@ export const ainaApi = createApi({
         method: 'PUT',
         body,
       }),
+      transformResponse: (response: NewsResponse) => normalizeNewsResponse(response),
       invalidatesTags: (_r, _e, { id }) => [
         { type: 'News', id },
         { type: 'News', id: 'LIST' },
@@ -136,6 +153,7 @@ export const ainaApi = createApi({
         url: `/api/news/${id}/publish`,
         method: 'POST',
       }),
+      transformResponse: (response: NewsResponse) => normalizeNewsResponse(response),
       invalidatesTags: (_r, _e, id) => [
         { type: 'News', id },
         { type: 'News', id: 'LIST' },
@@ -146,10 +164,43 @@ export const ainaApi = createApi({
         url: `/api/news/${id}/unpublish`,
         method: 'POST',
       }),
+      transformResponse: (response: NewsResponse) => normalizeNewsResponse(response),
       invalidatesTags: (_r, _e, id) => [
         { type: 'News', id },
         { type: 'News', id: 'LIST' },
       ],
+    }),
+    uploadFile: builder.mutation<FileUploadResponse, File>({
+      async queryFn(file, api) {
+        const formData = new FormData()
+        formData.append('file', file)
+        const token = (api.getState() as { auth: { accessToken: string | null } }).auth
+          .accessToken
+        const headers: HeadersInit = {}
+        if (token && !isMockAccessToken(token)) {
+          headers.Authorization = `Bearer ${token}`
+        }
+        try {
+          const response = await fetch(`${baseUrl}/api/files`, {
+            method: 'POST',
+            headers,
+            body: formData,
+          })
+          if (!response.ok) {
+            const text = await response.text()
+            return { error: { status: response.status, data: text } }
+          }
+          const data = (await response.json()) as FileUploadResponse
+          return { data }
+        } catch (error) {
+          return {
+            error: {
+              status: 'FETCH_ERROR',
+              error: error instanceof Error ? error.message : String(error),
+            },
+          }
+        }
+      },
     }),
   }),
 })
@@ -167,4 +218,15 @@ export const {
   useDeleteNewsMutation,
   usePublishNewsMutation,
   useUnpublishNewsMutation,
+  useUploadFileMutation,
 } = ainaApi
+
+/** Для Ant Design Table: бэкенд не отдаёт totalElements */
+export function estimateNewsListTotal(result: NewsListResult | undefined): number {
+  if (!result) return 0
+  const { items, page, size, hasMore } = result
+  if (hasMore) {
+    return (page + 1) * size + 1
+  }
+  return page * size + items.length
+}

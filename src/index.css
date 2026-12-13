@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 :root {
   --sidebar-bg: #0c1222;
@@ -20,7 +20,13 @@ body,
 
 body {
   margin: 0;
-  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -185,7 +191,9 @@ body {
   font-weight: 500;
   cursor: pointer;
   text-align: left;
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .sidebar-link:hover {
@@ -224,7 +232,9 @@ body {
 .page-surface {
   background: var(--surface);
   border-radius: 16px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.04);
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.06),
+    0 8px 24px rgba(15, 23, 42, 0.04);
   padding: 28px 32px 36px;
 }
 
@@ -363,17 +373,17 @@ body {
   line-height: 1.65;
 }
 
-.tiptap-editor [style*='text-align: center'],
+.tiptap-editor [style*="text-align: center"],
 .tiptap-editor .has-text-align-center {
   text-align: center;
 }
 
-.tiptap-editor [style*='text-align: right'],
+.tiptap-editor [style*="text-align: right"],
 .tiptap-editor .has-text-align-right {
   text-align: right;
 }
 
-.tiptap-editor [style*='text-align: justify'],
+.tiptap-editor [style*="text-align: justify"],
 .tiptap-editor .has-text-align-justify {
   text-align: justify;
 }

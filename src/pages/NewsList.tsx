@@ -10,13 +10,14 @@ import type { ColumnsType } from 'antd/es/table'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
+  estimateNewsListTotal,
   useDeleteNewsMutation,
   useGetCategoriesQuery,
   useGetNewsListQuery,
   usePublishNewsMutation,
   useUnpublishNewsMutation,
 } from '@/api/ainaApi'
-import type { NewsResponse, NewsStatus } from '@/api/types'
+import type { NewsLanguage, NewsStatus, NewsSummaryResponse } from '@/api/types'
 import { PageShell } from '@/components/ui/PageShell'
 
 const statusColors: Record<NewsStatus, string> = {
@@ -31,28 +32,42 @@ const statusLabels: Record<NewsStatus, string> = {
   ARCHIVED: 'В архиве',
 }
 
+const languageLabels: Record<NewsLanguage, string> = {
+  kk: 'Қаз',
+  ru: 'Рус',
+}
+
 export function NewsListPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(20)
-  const { data, isLoading, isFetching } = useGetNewsListQuery({ page, size: pageSize })
+  const { data, isLoading, isFetching, isError, error } = useGetNewsListQuery({
+    page,
+    size: pageSize,
+  })
   const { data: categories = [] } = useGetCategoriesQuery()
   const [deleteNews] = useDeleteNewsMutation()
   const [publishNews] = usePublishNewsMutation()
   const [unpublishNews] = useUnpublishNewsMutation()
 
-  const articles = data?.content ?? []
+  const articles = data?.items ?? []
 
   const categoryById = useMemo(
     () => Object.fromEntries(categories.map((c) => [c.id, c.nameRu])),
     [categories],
   )
 
-  const columns: ColumnsType<NewsResponse> = [
+  const columns: ColumnsType<NewsSummaryResponse> = [
     {
       title: 'Заголовок',
       dataIndex: 'title',
       render: (title) => <span className="font-medium text-slate-800">{title}</span>,
+    },
+    {
+      title: 'Язык',
+      dataIndex: 'language',
+      width: 72,
+      render: (lang?: NewsLanguage) => (lang ? languageLabels[lang] : '—'),
     },
     {
       title: 'Категории',
@@ -72,38 +87,41 @@ export function NewsListPage() {
       ),
     },
     {
-      title: 'Обновлено',
-      dataIndex: 'updatedAt',
+      title: 'Создано',
+      dataIndex: 'createdAt',
       width: 170,
       render: (v?: string) => (v ? new Date(v).toLocaleString('ru-RU') : '—'),
     },
     {
       title: '',
       key: 'actions',
-      width: 160,
+      width: 260,
       render: (_, record) => (
-        <Space size={4}>
+        <Space size={4} wrap>
           <Button
             type="text"
             icon={<EditOutlined />}
             onClick={() => navigate(`/news/${record.id}`)}
             aria-label="Редактировать"
           />
-          {record.status !== 'PUBLISHED' ? (
+          {record.status === 'DRAFT' && (
             <Button
-              type="text"
+              type="link"
+              size="small"
               icon={<CheckCircleOutlined />}
-              title="Опубликовать"
               onClick={async () => {
                 try {
                   await publishNews(record.id).unwrap()
-                  message.success('Опубликовано')
+                  message.success('Новость опубликована')
                 } catch {
                   message.error('Не удалось опубликовать')
                 }
               }}
-            />
-          ) : (
+            >
+              Опубликовать
+            </Button>
+          )}
+          {record.status === 'PUBLISHED' && (
             <Button
               type="text"
               icon={<StopOutlined />}
@@ -136,6 +154,14 @@ export function NewsListPage() {
     },
   ]
 
+  const listError =
+    isError &&
+    (typeof error === 'object' && error !== null && 'status' in error
+      ? error.status === 401 || error.status === 403
+        ? 'Нужен вход с ролью ADMIN или EDITOR'
+        : 'Не удалось загрузить новости'
+      : 'Ошибка загрузки')
+
   return (
     <PageShell
       title="Новости"
@@ -148,6 +174,9 @@ export function NewsListPage() {
         </Link>
       }
     >
+      {listError && (
+        <p className="mb-4 text-sm text-red-600">{listError}</p>
+      )}
       <Table
         className="table-card-databoard"
         rowKey="id"
@@ -157,7 +186,7 @@ export function NewsListPage() {
         pagination={{
           current: page + 1,
           pageSize,
-          total: data?.totalElements ?? 0,
+          total: estimateNewsListTotal(data),
           showSizeChanger: true,
           onChange: (p, size) => {
             setPage(p - 1)

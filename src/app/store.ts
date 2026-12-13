@@ -1,6 +1,6 @@
-import { configureStore } from '@reduxjs/toolkit'
-import { ainaApi } from '@/api/ainaApi'
-import { authReducer } from '@/features/auth/authSlice'
+import { configureStore } from "@reduxjs/toolkit";
+import { ainaApi } from "@/api/ainaApi";
+import { authReducer } from "@/features/auth/authSlice";
 
 export const store = configureStore({
   reducer: {
@@ -9,7 +9,7 @@ export const store = configureStore({
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(ainaApi.middleware),
-})
+});
 
-export type RootState = ReturnType<typeof store.getState>
-export type AppDispatch = typeof store.dispatch
+export type RootState = ReturnType<typeof store.getState>;
+export type AppDispatch = typeof store.dispatch;

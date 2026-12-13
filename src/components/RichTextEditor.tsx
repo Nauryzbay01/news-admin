@@ -18,7 +18,7 @@ import TextAlign from "@tiptap/extension-text-align";
 import Underline from "@tiptap/extension-underline";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { Button, Divider, Input, Modal, Tooltip } from "antd";
+import { Button, Divider, Input, Modal, Tooltip, Upload, message } from "antd";
 import { useEffect, useState } from "react";
 import type { TipTapContent } from "@/api/types";
 import { emptyTipTapDoc } from "@/lib/tiptapContent";
@@ -28,6 +28,8 @@ interface RichTextEditorProps {
   onChange: (doc: TipTapContent) => void;
   disabled?: boolean;
   placeholder?: string;
+  /** Загрузка в MinIO → URL вида /api/files/{name} */
+  onUploadImage?: (file: File) => Promise<string>;
 }
 
 function ToolbarButton({
@@ -66,11 +68,13 @@ export function RichTextEditor({
   onChange,
   disabled,
   placeholder = "Начните писать текст новости…",
+  onUploadImage,
 }: RichTextEditorProps) {
   const [linkModal, setLinkModal] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [imageModal, setImageModal] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
+  const [imageUploading, setImageUploading] = useState(false);
 
   const editor = useEditor({
     editable: !disabled,
@@ -290,8 +294,29 @@ export function RichTextEditor({
         <Input
           value={imageUrl}
           onChange={(e) => setImageUrl(e.target.value)}
-          placeholder="URL изображения"
+          placeholder="/api/files/… или https://…"
+          className="mb-3"
         />
+        {onUploadImage ? (
+          <Upload
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            showUploadList={false}
+            disabled={imageUploading}
+            beforeUpload={(file) => {
+              setImageUploading(true);
+              void onUploadImage(file)
+                .then((url) => {
+                  setImageUrl(url);
+                  message.success("Загружено");
+                })
+                .catch(() => message.error("Ошибка загрузки"))
+                .finally(() => setImageUploading(false));
+              return false;
+            }}
+          >
+            <Button loading={imageUploading}>Загрузить файл в MinIO</Button>
+          </Upload>
+        ) : null}
       </Modal>
     </div>
   );

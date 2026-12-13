@@ -3,7 +3,7 @@ import { Card, Col, Row, Spin, Statistic, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { Link } from 'react-router-dom'
 import { useGetCategoriesQuery, useGetNewsListQuery } from '@/api/ainaApi'
-import type { NewsResponse, NewsStatus } from '@/api/types'
+import type { NewsStatus, NewsSummaryResponse } from '@/api/types'
 import { PageShell } from '@/components/ui/PageShell'
 
 const statusColors: Record<NewsStatus, string> = {
@@ -19,17 +19,20 @@ const statusLabels: Record<NewsStatus, string> = {
 }
 
 export function DashboardPage() {
-  const { data: newsPage, isLoading: newsLoading } = useGetNewsListQuery({
+  const { data: newsList, isLoading: newsLoading } = useGetNewsListQuery({
     page: 0,
     size: 100,
   })
   const { data: categories = [], isLoading: catLoading } = useGetCategoriesQuery()
 
-  const articles = newsPage?.content ?? []
+  const articles = newsList?.items ?? []
   const published = articles.filter((a) => a.status === 'PUBLISHED').length
   const drafts = articles.filter((a) => a.status === 'DRAFT').length
+  const totalLabel = newsList?.hasMore
+    ? `${articles.length}+`
+    : String(articles.length)
 
-  const columns: ColumnsType<NewsResponse> = [
+  const columns: ColumnsType<NewsSummaryResponse> = [
     {
       title: 'Заголовок',
       dataIndex: 'title',
@@ -48,8 +51,8 @@ export function DashboardPage() {
       ),
     },
     {
-      title: 'Обновлено',
-      dataIndex: 'updatedAt',
+      title: 'Создано',
+      dataIndex: 'createdAt',
       width: 180,
       render: (v?: string) => (v ? new Date(v).toLocaleString('ru-RU') : '—'),
     },
@@ -69,8 +72,8 @@ export function DashboardPage() {
         <Col xs={24} sm={8}>
           <Card className="stat-card-databoard">
             <Statistic
-              title="Всего новостей"
-              value={newsPage?.totalElements ?? articles.length}
+              title="Новостей (выборка)"
+              value={totalLabel}
               prefix={<FileTextOutlined className="text-blue-500" />}
             />
           </Card>
